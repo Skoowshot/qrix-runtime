@@ -21,7 +21,7 @@ func ListenEnvironment(addr string, envService *service.Environment) (*Environme
 	if err != nil {
 		return nil, err
 	}
-	grpcServer := grpc.NewServer(grpc.ChainUnaryInterceptor(
+	grpcServer := grpc.NewServer(grpc.ChainUnaryInterceptor( //todo: secure tls (credentials)
 		middleware.Error(),
 	), grpc.ChainStreamInterceptor(
 		middleware.StreamError(),
