@@ -54,7 +54,15 @@ func (s *PendingSession) AttachStream(in <-chan rpc.StreamFrame, out chan rpc.St
 
 // Close stops the expiration timer and releases resources held by the pending session.
 func (s *PendingSession) Close() error {
-	s.ttlTimer.Stop() //todo: add cancellation signal
+	s.ttlTimer.Stop()
+	if s.callOut != nil {
+		close(s.callOut)
+		s.callOut = nil
+	}
+	if s.streamOut != nil {
+		close(s.streamOut)
+		s.streamOut = nil
+	}
 	return nil
 }
 
