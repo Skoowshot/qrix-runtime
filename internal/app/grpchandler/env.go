@@ -19,17 +19,20 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+// Environment implements the gRPC server for connecting environments and streaming RPC frames.
 type Environment struct {
 	service *service.Environment
 	envv1.UnimplementedEnvironmentServiceServer
 }
 
+// NewEnvironment creates a new gRPC Environment handler backed by the given service.
 func NewEnvironment(service *service.Environment) *Environment {
 	return &Environment{
 		service: service,
 	}
 }
 
+// Connect validates the connection request, registers a pending environment session, and returns its session token.
 func (e *Environment) Connect(ctx context.Context, req *envv1.ConnectRequest) (*envv1.ConnectResponse, error) {
 	wsID := workspace.ID(req.WorkspaceId)
 	name := env.Name(req.Name)
@@ -55,6 +58,7 @@ func (e *Environment) Connect(ctx context.Context, req *envv1.ConnectRequest) (*
 	}, nil
 }
 
+// OpenCall establishes a bidirectional call frame stream for the workspace and session token in context.
 func (e *Environment) OpenCall(stream grpc.BidiStreamingServer[envv1.OpenCallRequest, envv1.OpenCallResponse]) error {
 	var wg sync.WaitGroup
 
@@ -91,6 +95,7 @@ func (e *Environment) OpenCall(stream grpc.BidiStreamingServer[envv1.OpenCallReq
 	return nil
 }
 
+// OpenStream establishes a bidirectional stream frame channel for the workspace and session token in context.
 func (e *Environment) OpenStream(stream grpc.BidiStreamingServer[envv1.OpenStreamRequest, envv1.OpenStreamResponse]) error {
 	var wg sync.WaitGroup
 

@@ -9,16 +9,19 @@ import (
 	"github.com/Skoowshot/qrix-runtime/internal/workspace"
 )
 
+// Environment manages environment session handshakes and RPC channel attachment within workspaces.
 type Environment struct {
 	wsRepo *workspace.Registry
 }
 
+// NewEnvironment creates a new Environment service backed by the given workspace registry.
 func NewEnvironment(workspaceRepo *workspace.Registry) *Environment {
 	return &Environment{
 		wsRepo: workspaceRepo,
 	}
 }
 
+// Connect registers a pending environment session in the specified workspace and returns its session token.
 func (e *Environment) Connect(ctx context.Context, wsID workspace.ID, name env.Name, metadata env.Metadata) (env.SessionToken, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
@@ -37,6 +40,7 @@ func (e *Environment) Connect(ctx context.Context, wsID workspace.ID, name env.N
 	return token, nil
 }
 
+// OpenCall creates a bidirectional call frame pipe and attaches it to the pending session identified by token.
 func (e *Environment) OpenCall(ctx context.Context, wsID workspace.ID, token env.SessionToken) (rpc.CallPipe, error) {
 	if err := ctx.Err(); err != nil {
 		return rpc.CallPipe{}, err
@@ -59,6 +63,7 @@ func (e *Environment) OpenCall(ctx context.Context, wsID workspace.ID, token env
 	return pipe, nil
 }
 
+// OpenStream creates a bidirectional stream frame pipe and attaches it to the pending session identified by token.
 func (e *Environment) OpenStream(ctx context.Context, wsID workspace.ID, token env.SessionToken) (rpc.StreamPipe, error) {
 	if err := ctx.Err(); err != nil {
 		return rpc.StreamPipe{}, err

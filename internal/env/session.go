@@ -29,6 +29,7 @@ func (s *Session) Close() error {
 	return nil
 }
 
+// PendingSession holds state for an environment session awaiting call and stream channel attachment.
 type PendingSession struct {
 	ttlTimer *time.Timer
 	metadata Metadata
@@ -39,16 +40,19 @@ type PendingSession struct {
 	streamOut chan rpc.StreamFrame
 }
 
+// AttachCall binds the incoming and outgoing call frame channels to the pending session.
 func (s *PendingSession) AttachCall(in <-chan rpc.CallFrame, out chan rpc.CallFrame) {
 	s.callIn = in
 	s.callOut = out
 }
 
+// AttachStream binds the incoming and outgoing stream frame channels to the pending session.
 func (s *PendingSession) AttachStream(in <-chan rpc.StreamFrame, out chan rpc.StreamFrame) {
 	s.streamIn = in
 	s.streamOut = out
 }
 
+// Close stops the expiration timer and releases resources held by the pending session.
 func (s *PendingSession) Close() error {
 	s.ttlTimer.Stop() //todo: add cancellation signal
 	return nil
