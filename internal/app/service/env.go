@@ -41,47 +41,55 @@ func (e *Environment) Connect(ctx context.Context, wsID workspace.ID, name env.N
 }
 
 // OpenCall creates a bidirectional call frame pipe and attaches it to the pending session identified by token.
-func (e *Environment) OpenCall(ctx context.Context, wsID workspace.ID, token env.SessionToken) (rpc.CallPipe, error) {
+func (e *Environment) OpenCall(ctx context.Context, wsID workspace.ID, token env.SessionToken) (rpc.CallHandlerPipe, error) {
 	if err := ctx.Err(); err != nil {
-		return rpc.CallPipe{}, err
+		return rpc.CallHandlerPipe{}, err
 	}
 
 	ws, ok := e.wsRepo.Get(wsID)
 	if !ok {
-		return rpc.CallPipe{}, fmt.Errorf("%w: %d", workspace.ErrNotFound, wsID)
+		return rpc.CallHandlerPipe{}, fmt.Errorf("%w: %d", workspace.ErrNotFound, wsID)
 	}
 
 	in := make(chan rpc.CallFrame)
 	out := make(chan rpc.CallFrame)
-	if err := ws.Sessions.AttachCall(token, in, out); err != nil {
-		return rpc.CallPipe{}, err
-	}
-	pipe := rpc.CallPipe{
+	servicePipe := rpc.CallServicePipe{
 		In:  in,
 		Out: out,
 	}
-	return pipe, nil
+	if err := ws.Sessions.AttachCall(token, servicePipe); err != nil {
+		return rpc.CallHandlerPipe{}, err
+	}
+	handlerPipe := rpc.CallHandlerPipe{
+		In:  in,
+		Out: out,
+	}
+	return handlerPipe, nil
 }
 
 // OpenStream creates a bidirectional stream frame pipe and attaches it to the pending session identified by token.
-func (e *Environment) OpenStream(ctx context.Context, wsID workspace.ID, token env.SessionToken) (rpc.StreamPipe, error) {
+func (e *Environment) OpenStream(ctx context.Context, wsID workspace.ID, token env.SessionToken) (rpc.StreamHandlerPipe, error) {
 	if err := ctx.Err(); err != nil {
-		return rpc.StreamPipe{}, err
+		return rpc.StreamHandlerPipe{}, err
 	}
 
 	ws, ok := e.wsRepo.Get(wsID)
 	if !ok {
-		return rpc.StreamPipe{}, fmt.Errorf("%w: %d", workspace.ErrNotFound, wsID)
+		return rpc.StreamHandlerPipe{}, fmt.Errorf("%w: %d", workspace.ErrNotFound, wsID)
 	}
 
 	in := make(chan rpc.StreamFrame)
 	out := make(chan rpc.StreamFrame)
-	if err := ws.Sessions.AttachStream(token, in, out); err != nil {
-		return rpc.StreamPipe{}, err
-	}
-	pipe := rpc.StreamPipe{
+	servicePipe := rpc.StreamServicePipe{
 		In:  in,
 		Out: out,
 	}
-	return pipe, nil
+	if err := ws.Sessions.AttachStream(token, servicePipe); err != nil {
+		return rpc.StreamHandlerPipe{}, err
+	}
+	handlerPipe := rpc.StreamHandlerPipe{
+		In:  in,
+		Out: out,
+	}
+	return handlerPipe, nil
 }

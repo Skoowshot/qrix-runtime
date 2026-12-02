@@ -144,7 +144,7 @@ func (e *Environment) OpenStream(stream grpc.BidiStreamingServer[envv1.OpenStrea
 	return retErr
 }
 
-func sendCallFrames(ctx context.Context, pipe rpc.CallPipe, stream grpc.BidiStreamingServer[envv1.OpenCallRequest, envv1.OpenCallResponse]) {
+func sendCallFrames(ctx context.Context, pipe rpc.CallHandlerPipe, stream grpc.BidiStreamingServer[envv1.OpenCallRequest, envv1.OpenCallResponse]) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -167,7 +167,7 @@ func sendCallFrames(ctx context.Context, pipe rpc.CallPipe, stream grpc.BidiStre
 	}
 }
 
-func receiveCallFrames(ctx context.Context, pipe rpc.CallPipe, stream grpc.BidiStreamingServer[envv1.OpenCallRequest, envv1.OpenCallResponse]) error {
+func receiveCallFrames(ctx context.Context, pipe rpc.CallHandlerPipe, stream grpc.BidiStreamingServer[envv1.OpenCallRequest, envv1.OpenCallResponse]) error {
 	for {
 		req, err := stream.Recv()
 		if err != nil {
@@ -192,7 +192,7 @@ func receiveCallFrames(ctx context.Context, pipe rpc.CallPipe, stream grpc.BidiS
 	}
 }
 
-func sendStreamFrames(ctx context.Context, pipe rpc.StreamPipe, stream grpc.BidiStreamingServer[envv1.OpenStreamRequest, envv1.OpenStreamResponse]) {
+func sendStreamFrames(ctx context.Context, pipe rpc.StreamHandlerPipe, stream grpc.BidiStreamingServer[envv1.OpenStreamRequest, envv1.OpenStreamResponse]) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -215,7 +215,7 @@ func sendStreamFrames(ctx context.Context, pipe rpc.StreamPipe, stream grpc.Bidi
 	}
 }
 
-func receiveStreamFrames(ctx context.Context, pipe rpc.StreamPipe, stream grpc.BidiStreamingServer[envv1.OpenStreamRequest, envv1.OpenStreamResponse]) error {
+func receiveStreamFrames(ctx context.Context, pipe rpc.StreamHandlerPipe, stream grpc.BidiStreamingServer[envv1.OpenStreamRequest, envv1.OpenStreamResponse]) error {
 	for {
 		req, err := stream.Recv()
 		if err != nil {

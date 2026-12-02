@@ -44,7 +44,20 @@ func (f CallFrame) Error() *Error {
 	return &f.error
 }
 
-type CallPipe struct {
+type CallHandlerPipe struct {
 	In  chan<- CallFrame
 	Out <-chan CallFrame
+}
+
+type CallServicePipe struct {
+	In  <-chan CallFrame
+	Out chan<- CallFrame
+}
+
+func (p CallServicePipe) Close() error {
+	if p.Out != nil {
+		close(p.Out)
+		p.Out = nil
+	}
+	return nil
 }

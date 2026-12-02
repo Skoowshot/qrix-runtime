@@ -34,43 +34,46 @@ type PendingSession struct {
 	ttlTimer *time.Timer
 	metadata Metadata
 
-	callIn    <-chan rpc.CallFrame
-	callOut   chan rpc.CallFrame
-	streamIn  <-chan rpc.StreamFrame
-	streamOut chan rpc.StreamFrame
+	callPipe   *rpc.CallServicePipe
+	streamPipe *rpc.StreamServicePipe
 }
 
 // AttachCall binds the incoming and outgoing call frame channels to the pending session.
-func (s *PendingSession) AttachCall(in <-chan rpc.CallFrame, out chan rpc.CallFrame) {
-	s.callIn = in
-	s.callOut = out
+func (s *PendingSession) AttachCall(pipe rpc.CallServicePipe) {
+	s.callPipe = &pipe
 }
 
 // AttachStream binds the incoming and outgoing stream frame channels to the pending session.
-func (s *PendingSession) AttachStream(in <-chan rpc.StreamFrame, out chan rpc.StreamFrame) {
-	s.streamIn = in
-	s.streamOut = out
+func (s *PendingSession) AttachStream(pipe rpc.StreamServicePipe) {
+	s.streamPipe = &pipe
 }
 
 // Close stops the expiration timer and releases resources held by the pending session.
 func (s *PendingSession) Close() error {
-	s.ttlTimer.Stop()
-	if s.callOut != nil {
-		close(s.callOut)
-		s.callOut = nil
+	var errs []error
+	if s.ttlTimer != nil {
+		s.ttlTimer.Stop()
 	}
-	if s.streamOut != nil {
-		close(s.streamOut)
-		s.streamOut = nil
+	if s.callPipe != nil {
+		if err := s.callPipe.Close(); err != nil {
+			errs = append(errs, err)
+		}
+		s.callPipe = nil
 	}
-	return nil
+	if s.streamPipe != nil {
+		if err := s.streamPipe.Close(); err != nil {
+			errs = append(errs, err)
+		}
+		s.streamPipe = nil
+	}
+	return errors.Join(errs...)
 }
 
 func (s *PendingSession) tryCompleteConnection() {
-	if s.callIn == nil || s.callOut == nil {
+	if s.callPipe == nil {
 		return
 	}
-	if s.streamIn == nil || s.streamOut == nil {
+	if s.streamPipe == nil {
 		return
 	}
 	s.ttlTimer.Stop()
@@ -178,7 +181,7 @@ func (r *SessionRegistry) GetByToken(token SessionToken) (ID, bool) {
 }
 
 // AttachCall retrieves pending session by the given token, and attaches the call io channels.
-func (r *SessionRegistry) AttachCall(token SessionToken, in <-chan rpc.CallFrame, out chan rpc.CallFrame) error {
+func (r *SessionRegistry) AttachCall(token SessionToken, pipe rpc.CallServicePipe) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -192,12 +195,12 @@ func (r *SessionRegistry) AttachCall(token SessionToken, in <-chan rpc.CallFrame
 		return ErrSessionNotPending
 	}
 
-	sess.AttachCall(in, out)
+	sess.AttachCall(pipe)
 	return nil
 }
 
 // AttachStream retrieves pending session by the given token, and attaches the stream io channels.
-func (r *SessionRegistry) AttachStream(token SessionToken, in <-chan rpc.StreamFrame, out chan rpc.StreamFrame) error {
+func (r *SessionRegistry) AttachStream(token SessionToken, pipe rpc.StreamServicePipe) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -210,7 +213,7 @@ func (r *SessionRegistry) AttachStream(token SessionToken, in <-chan rpc.StreamF
 		return ErrSessionNotPending
 	}
 
-	sess.AttachStream(in, out)
+	sess.AttachStream(pipe)
 	return nil
 }
 
