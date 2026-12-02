@@ -69,17 +69,6 @@ func (s *PendingSession) Close() error {
 	return errors.Join(errs...)
 }
 
-func (s *PendingSession) tryCompleteConnection() {
-	if s.callPipe == nil {
-		return
-	}
-	if s.streamPipe == nil {
-		return
-	}
-	s.ttlTimer.Stop()
-	//todo: put a session and remove this pending session in registry
-}
-
 // SessionRegistry tracks pending and active Environment sessions with name and token indexes.
 type SessionRegistry struct {
 	nextID uint64
