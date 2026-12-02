@@ -137,6 +137,9 @@ func (r *SessionRegistry) PutPending(name Name, token SessionToken, metadata Met
 func (r *SessionRegistry) GetPending(id ID) (*PendingSession, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
+	if r.closed {
+		return nil, false
+	}
 
 	p, ok := r.pending[id]
 	return p, ok
@@ -164,6 +167,9 @@ func (r *SessionRegistry) RemovePending(id ID) {
 func (r *SessionRegistry) GetByToken(token SessionToken) (ID, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
+	if r.closed {
+		return 0, false
+	}
 
 	id, ok := r.tokenToID[token]
 	return id, ok
@@ -173,6 +179,9 @@ func (r *SessionRegistry) GetByToken(token SessionToken) (ID, bool) {
 func (r *SessionRegistry) AttachCall(token SessionToken, pipe rpc.CallServicePipe) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.closed {
+		return ErrClosed
+	}
 
 	id, ok := r.tokenToID[token]
 	if !ok {
@@ -184,7 +193,7 @@ func (r *SessionRegistry) AttachCall(token SessionToken, pipe rpc.CallServicePip
 		return ErrSessionNotPending
 	}
 
-	sess.AttachCall(pipe)
+	sess.AttachCall(pipe) // todo return err if already attached
 	return nil
 }
 
@@ -192,6 +201,9 @@ func (r *SessionRegistry) AttachCall(token SessionToken, pipe rpc.CallServicePip
 func (r *SessionRegistry) AttachStream(token SessionToken, pipe rpc.StreamServicePipe) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.closed {
+		return ErrClosed
+	}
 
 	id, ok := r.tokenToID[token]
 	if !ok {
@@ -202,7 +214,7 @@ func (r *SessionRegistry) AttachStream(token SessionToken, pipe rpc.StreamServic
 		return ErrSessionNotPending
 	}
 
-	sess.AttachStream(pipe)
+	sess.AttachStream(pipe) // todo return err if already attached
 	return nil
 }
 
