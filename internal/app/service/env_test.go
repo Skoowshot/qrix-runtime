@@ -123,7 +123,7 @@ func TestEnvironment_OpenCall(t *testing.T) {
 				wsID := mustCreateEnvWorkspace(t, wsRepo, "alpha")
 				return context.Background(), wsID, "invalid-token"
 			},
-			expectedErr: env.ErrSessionInvalid,
+			expectedErr: env.ErrEnvironmentInvalid,
 		},
 		{
 			name: "missing workspace returns error",
@@ -185,7 +185,7 @@ func TestEnvironment_OpenStream(t *testing.T) {
 				wsID := mustCreateEnvWorkspace(t, wsRepo, "alpha")
 				return context.Background(), wsID, "invalid-token"
 			},
-			expectedErr: env.ErrSessionInvalid,
+			expectedErr: env.ErrEnvironmentInvalid,
 		},
 		{
 			name: "missing workspace returns error",

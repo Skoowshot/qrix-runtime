@@ -107,15 +107,15 @@ func (r *Registry) AttachCall(token Token, pipe rpc.CallServicePipe) error {
 
 	id, ok := r.tokenToID[token]
 	if !ok {
-		return ErrSessionInvalid
+		return ErrEnvironmentInvalid
 	}
 
 	env, ok := r.pending[id]
 	if !ok {
-		return ErrSessionNotPending
+		return ErrEnvironmentNotPending
 	}
 
-	if err := env.AttachCall(pipe); err != nil {
+	if err := env.attachCall(pipe); err != nil {
 		return err
 	}
 	r.tryCompleteConnection(id, env)
@@ -132,14 +132,14 @@ func (r *Registry) AttachStream(token Token, pipe rpc.StreamServicePipe) error {
 
 	id, ok := r.tokenToID[token]
 	if !ok {
-		return ErrSessionInvalid
+		return ErrEnvironmentInvalid
 	}
 	env, ok := r.pending[id]
 	if !ok {
-		return ErrSessionNotPending
+		return ErrEnvironmentNotPending
 	}
 
-	if err := env.AttachStream(pipe); err != nil {
+	if err := env.attachStream(pipe); err != nil {
 		return err
 	}
 	r.tryCompleteConnection(id, env)

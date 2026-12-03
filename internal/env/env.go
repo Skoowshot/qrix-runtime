@@ -25,12 +25,12 @@ type Environment struct {
 }
 
 // Close terminates the environment and releases its resources.
-func (s *Environment) Close() error {
+func (e *Environment) Close() error {
 	var errs []error
-	if err := s.callPipe.Close(); err != nil {
+	if err := e.callPipe.Close(); err != nil {
 		errs = append(errs, err)
 	}
-	if err := s.streamPipe.Close(); err != nil {
+	if err := e.streamPipe.Close(); err != nil {
 		errs = append(errs, err)
 	}
 	return errors.Join(errs...)

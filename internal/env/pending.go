@@ -16,24 +16,6 @@ type Pending struct {
 	streamPipe *rpc.StreamServicePipe
 }
 
-// AttachCall binds the incoming and outgoing call frame channels to the pending environment.
-func (p *Pending) AttachCall(pipe rpc.CallServicePipe) error {
-	if p.callPipe != nil {
-		return ErrPipeAlreadyAttached
-	}
-	p.callPipe = &pipe
-	return nil
-}
-
-// AttachStream binds the incoming and outgoing stream frame channels to the pending environment.
-func (p *Pending) AttachStream(pipe rpc.StreamServicePipe) error {
-	if p.streamPipe != nil {
-		return ErrPipeAlreadyAttached
-	}
-	p.streamPipe = &pipe
-	return nil
-}
-
 // Close stops the expiration timer and releases resources held by the pending environment.
 func (p *Pending) Close() error {
 	var errs []error
@@ -53,4 +35,20 @@ func (p *Pending) Close() error {
 		p.streamPipe = nil
 	}
 	return errors.Join(errs...)
+}
+
+func (p *Pending) attachCall(pipe rpc.CallServicePipe) error {
+	if p.callPipe != nil {
+		return ErrPipeAlreadyAttached
+	}
+	p.callPipe = &pipe
+	return nil
+}
+
+func (p *Pending) attachStream(pipe rpc.StreamServicePipe) error {
+	if p.streamPipe != nil {
+		return ErrPipeAlreadyAttached
+	}
+	p.streamPipe = &pipe
+	return nil
 }
