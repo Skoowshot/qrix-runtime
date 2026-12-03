@@ -21,7 +21,7 @@ type Name string
 
 // Workspace is an isolated self-contained unit holding application state.
 type Workspace struct {
-	Sessions *env.SessionRegistry
+	Sessions *env.Registry
 
 	slots   map[plugin.ID]*plugin.Slot
 	network *network.Network

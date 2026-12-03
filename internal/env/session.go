@@ -9,8 +9,8 @@ import (
 	"github.com/Skoowshot/qrix-runtime/internal/rpc"
 )
 
-// SessionRegistry tracks pending and active Environment sessions with name and token indexes.
-type SessionRegistry struct {
+// Registry tracks pending and active Environment with name and token indexes.
+type Registry struct {
 	nextID uint64
 
 	pending    map[ID]*Pending
@@ -26,9 +26,9 @@ type SessionRegistry struct {
 	mu     sync.RWMutex
 }
 
-// NewSessionRegistry creates a SessionRegistry whose pending sessions expire after pendingTTL.
-func NewSessionRegistry(pendingTTL time.Duration) *SessionRegistry {
-	return &SessionRegistry{
+// NewSessionRegistry creates a Registry whose pending environments expire after pendingTTL.
+func NewSessionRegistry(pendingTTL time.Duration) *Registry {
+	return &Registry{
 		pending:    make(map[ID]*Pending),
 		pendingTTL: pendingTTL,
 		active:     make(map[ID]*Environment),
@@ -40,9 +40,9 @@ func NewSessionRegistry(pendingTTL time.Duration) *SessionRegistry {
 	}
 }
 
-// PutPending registers a pending session with the given name, token, and metadata,
+// PutPending registers a pending environment with the given name, token, and metadata,
 // starting an expiration timer for pendingTTL.
-func (r *SessionRegistry) PutPending(name Name, token Token, metadata Metadata) (ID, error) {
+func (r *Registry) PutPending(name Name, token Token, metadata Metadata) (ID, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
@@ -73,8 +73,8 @@ func (r *SessionRegistry) PutPending(name Name, token Token, metadata Metadata) 
 	return id, nil
 }
 
-// GetPending returns a pending session by the given ID.
-func (r *SessionRegistry) GetPending(id ID) (*Pending, bool) {
+// GetPending returns a pending environment by the given ID.
+func (r *Registry) GetPending(id ID) (*Pending, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	if r.closed {
@@ -86,7 +86,7 @@ func (r *SessionRegistry) GetPending(id ID) (*Pending, bool) {
 }
 
 // GetByToken returns an ID by the given Token.
-func (r *SessionRegistry) GetByToken(token Token) (ID, bool) {
+func (r *Registry) GetByToken(token Token) (ID, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	if r.closed {
@@ -97,8 +97,8 @@ func (r *SessionRegistry) GetByToken(token Token) (ID, bool) {
 	return id, ok
 }
 
-// AttachCall retrieves pending session by the given token, and attaches the call io channels.
-func (r *SessionRegistry) AttachCall(token Token, pipe rpc.CallServicePipe) error {
+// AttachCall retrieves pending environment by the given token, and attaches the call io channels.
+func (r *Registry) AttachCall(token Token, pipe rpc.CallServicePipe) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
@@ -110,20 +110,20 @@ func (r *SessionRegistry) AttachCall(token Token, pipe rpc.CallServicePipe) erro
 		return ErrSessionInvalid
 	}
 
-	sess, ok := r.pending[id]
+	env, ok := r.pending[id]
 	if !ok {
 		return ErrSessionNotPending
 	}
 
-	if err := sess.AttachCall(pipe); err != nil {
+	if err := env.AttachCall(pipe); err != nil {
 		return err
 	}
-	r.tryCompleteConnection(id, sess)
+	r.tryCompleteConnection(id, env)
 	return nil
 }
 
-// AttachStream retrieves pending session by the given token, and attaches the stream io channels.
-func (r *SessionRegistry) AttachStream(token Token, pipe rpc.StreamServicePipe) error {
+// AttachStream retrieves pending environment by the given token, and attaches the stream io channels.
+func (r *Registry) AttachStream(token Token, pipe rpc.StreamServicePipe) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
@@ -134,20 +134,20 @@ func (r *SessionRegistry) AttachStream(token Token, pipe rpc.StreamServicePipe) 
 	if !ok {
 		return ErrSessionInvalid
 	}
-	sess, ok := r.pending[id]
+	env, ok := r.pending[id]
 	if !ok {
 		return ErrSessionNotPending
 	}
 
-	if err := sess.AttachStream(pipe); err != nil {
+	if err := env.AttachStream(pipe); err != nil {
 		return err
 	}
-	r.tryCompleteConnection(id, sess)
+	r.tryCompleteConnection(id, env)
 	return nil
 }
 
-// Close shuts down the registry, closing all pending and active sessions and joining any errors.
-func (r *SessionRegistry) Close() error {
+// Close shuts down the registry, closing all pending and active environments and joining any errors.
+func (r *Registry) Close() error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
@@ -173,22 +173,22 @@ func (r *SessionRegistry) Close() error {
 	return errors.Join(errs...)
 }
 
-func (r *SessionRegistry) tryCompleteConnection(id ID, p *Pending) {
+func (r *Registry) tryCompleteConnection(id ID, p *Pending) {
 	if p.callPipe == nil || p.streamPipe == nil {
 		return
 	}
 
 	p.ttlTimer.Stop()
 	delete(r.pending, id)
-	sess := &Environment{
+	env := &Environment{
 		metadata:   p.metadata,
 		callPipe:   *p.callPipe,
 		streamPipe: *p.streamPipe,
 	}
-	r.active[id] = sess
+	r.active[id] = env
 }
 
-func (r *SessionRegistry) cleanPending(id ID) {
+func (r *Registry) cleanPending(id ID) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
@@ -205,7 +205,7 @@ func (r *SessionRegistry) cleanPending(id ID) {
 	r.deleteIndexes(id)
 }
 
-func (r *SessionRegistry) closePending() error {
+func (r *Registry) closePending() error {
 	var errs []error
 
 	for _, s := range r.pending {
@@ -216,7 +216,7 @@ func (r *SessionRegistry) closePending() error {
 	return errors.Join(errs...)
 }
 
-func (r *SessionRegistry) closeActive() error {
+func (r *Registry) closeActive() error {
 	var errs []error
 
 	for _, s := range r.active {
@@ -227,7 +227,7 @@ func (r *SessionRegistry) closeActive() error {
 	return errors.Join(errs...)
 }
 
-func (r *SessionRegistry) deleteIndexes(id ID) {
+func (r *Registry) deleteIndexes(id ID) {
 	if name, ok := r.idToName[id]; ok {
 		delete(r.nameToID, name)
 		delete(r.idToName, id)
