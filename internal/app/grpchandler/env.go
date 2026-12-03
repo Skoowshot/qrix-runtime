@@ -54,7 +54,7 @@ func (e *Environment) Connect(ctx context.Context, req *envv1.ConnectRequest) (*
 	}
 
 	return &envv1.ConnectResponse{
-		SessionToken: string(token),
+		Token: string(token),
 	}, nil
 }
 

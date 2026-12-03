@@ -21,7 +21,7 @@ type Name string
 
 // Workspace is an isolated self-contained unit holding application state.
 type Workspace struct {
-	Sessions *env.Registry
+	Environments *env.Registry
 
 	slots   map[plugin.ID]*plugin.Slot
 	network *network.Network
@@ -32,8 +32,8 @@ type Workspace struct {
 // NewWorkspace creates a Workspace.
 func NewWorkspace(sessionTTL time.Duration) *Workspace {
 	return &Workspace{
-		slots:    make(map[plugin.ID]*plugin.Slot),
-		Sessions: env.NewSessionRegistry(sessionTTL),
+		slots:        make(map[plugin.ID]*plugin.Slot),
+		Environments: env.NewRegistry(sessionTTL),
 	}
 }
 
@@ -98,8 +98,8 @@ func (w *Workspace) Close() error {
 	defer w.mu.Unlock()
 
 	var errs []error
-	if w.Sessions != nil {
-		if err := w.Sessions.Close(); err != nil {
+	if w.Environments != nil {
+		if err := w.Environments.Close(); err != nil {
 			errs = append(errs, err)
 		}
 	}

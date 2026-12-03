@@ -83,7 +83,7 @@ func (x *ConnectRequest) GetMetadata() []byte {
 
 type ConnectResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	SessionToken  string                 `protobuf:"bytes,1,opt,name=session_token,json=sessionToken,proto3" json:"session_token,omitempty"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -118,9 +118,9 @@ func (*ConnectResponse) Descriptor() ([]byte, []int) {
 	return file_env_v1_env_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *ConnectResponse) GetSessionToken() string {
+func (x *ConnectResponse) GetToken() string {
 	if x != nil {
-		return x.SessionToken
+		return x.Token
 	}
 	return ""
 }
@@ -865,9 +865,9 @@ const file_env_v1_env_proto_rawDesc = "" +
 	"\x0eConnectRequest\x12!\n" +
 	"\fworkspace_id\x18\x01 \x01(\x04R\vworkspaceId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
-	"\bmetadata\x18\x03 \x01(\fR\bmetadata\"6\n" +
-	"\x0fConnectResponse\x12#\n" +
-	"\rsession_token\x18\x01 \x01(\tR\fsessionToken\"@\n" +
+	"\bmetadata\x18\x03 \x01(\fR\bmetadata\"'\n" +
+	"\x0fConnectResponse\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"@\n" +
 	"\x0fOpenCallRequest\x12-\n" +
 	"\x05frame\x18\x01 \x01(\v2\x17.qrixr.env.v1.CallFrameR\x05frame\"A\n" +
 	"\x10OpenCallResponse\x12-\n" +

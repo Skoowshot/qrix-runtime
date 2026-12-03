@@ -33,7 +33,7 @@ func (e *Environment) Connect(ctx context.Context, wsID workspace.ID, name env.N
 	}
 
 	token := env.GenerateToken()
-	if _, err := ws.Sessions.PutPending(name, token, metadata); err != nil {
+	if _, err := ws.Environments.PutPending(name, token, metadata); err != nil {
 		return "", err
 	}
 
@@ -57,7 +57,7 @@ func (e *Environment) OpenCall(ctx context.Context, wsID workspace.ID, token env
 		In:  in,
 		Out: out,
 	}
-	if err := ws.Sessions.AttachCall(token, servicePipe); err != nil {
+	if err := ws.Environments.AttachCall(token, servicePipe); err != nil {
 		return rpc.CallHandlerPipe{}, err
 	}
 	handlerPipe := rpc.CallHandlerPipe{
@@ -84,7 +84,7 @@ func (e *Environment) OpenStream(ctx context.Context, wsID workspace.ID, token e
 		In:  in,
 		Out: out,
 	}
-	if err := ws.Sessions.AttachStream(token, servicePipe); err != nil {
+	if err := ws.Environments.AttachStream(token, servicePipe); err != nil {
 		return rpc.StreamHandlerPipe{}, err
 	}
 	handlerPipe := rpc.StreamHandlerPipe{

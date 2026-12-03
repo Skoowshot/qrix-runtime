@@ -26,8 +26,8 @@ type Registry struct {
 	mu     sync.RWMutex
 }
 
-// NewSessionRegistry creates a Registry whose pending environments expire after pendingTTL.
-func NewSessionRegistry(pendingTTL time.Duration) *Registry {
+// NewRegistry creates a Registry whose pending environments expire after pendingTTL.
+func NewRegistry(pendingTTL time.Duration) *Registry {
 	return &Registry{
 		pending:    make(map[ID]*Pending),
 		pendingTTL: pendingTTL,

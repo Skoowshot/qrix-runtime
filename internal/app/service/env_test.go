@@ -33,11 +33,11 @@ func TestEnvironment_Connect(t *testing.T) {
 				if !ok {
 					t.Fatalf("workspace %d not found", wsID)
 				}
-				id, ok := ws.Sessions.GetByToken(token)
+				id, ok := ws.Environments.GetByToken(token)
 				if !ok {
 					t.Fatalf("session token not found in registry")
 				}
-				if _, ok := ws.Sessions.GetPending(id); !ok {
+				if _, ok := ws.Environments.GetPending(id); !ok {
 					t.Fatalf("pending session %d not found in registry", id)
 				}
 			},
@@ -73,7 +73,7 @@ func TestEnvironment_Connect(t *testing.T) {
 			setup: func(t *testing.T, _ *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.Name, env.Metadata) {
 				wsID := mustCreateEnvWorkspace(t, wsRepo, "alpha")
 				ws, _ := wsRepo.Get(wsID)
-				if err := ws.Sessions.Close(); err != nil {
+				if err := ws.Environments.Close(); err != nil {
 					t.Fatalf("failed to close sessions: %v", err)
 				}
 				return context.Background(), wsID, "env-1", env.Metadata("{}")
