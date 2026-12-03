@@ -9,26 +9,6 @@ import (
 	"github.com/Skoowshot/qrix-runtime/internal/rpc"
 )
 
-// Session represents an active Environment session.
-type Session struct {
-	metadata Metadata
-
-	callPipe   rpc.CallServicePipe
-	streamPipe rpc.StreamServicePipe
-}
-
-// Close terminates the session and releases its resources.
-func (s *Session) Close() error {
-	var errs []error
-	if err := s.callPipe.Close(); err != nil {
-		errs = append(errs, err)
-	}
-	if err := s.streamPipe.Close(); err != nil {
-		errs = append(errs, err)
-	}
-	return errors.Join(errs...)
-}
-
 // PendingSession holds state for an environment session awaiting call and stream channel attachment.
 type PendingSession struct {
 	ttlTimer *time.Timer
@@ -83,7 +63,7 @@ type SessionRegistry struct {
 
 	pending    map[ID]*PendingSession
 	pendingTTL time.Duration
-	active     map[ID]*Session
+	active     map[ID]*Environment
 
 	nameToID  map[Name]ID
 	tokenToID map[Token]ID
@@ -99,7 +79,7 @@ func NewSessionRegistry(pendingTTL time.Duration) *SessionRegistry {
 	return &SessionRegistry{
 		pending:    make(map[ID]*PendingSession),
 		pendingTTL: pendingTTL,
-		active:     make(map[ID]*Session),
+		active:     make(map[ID]*Environment),
 
 		nameToID:  make(map[Name]ID),
 		tokenToID: make(map[Token]ID),
@@ -248,7 +228,7 @@ func (r *SessionRegistry) tryCompleteConnection(id ID, p *PendingSession) {
 
 	p.ttlTimer.Stop()
 	delete(r.pending, id)
-	sess := &Session{
+	sess := &Environment{
 		metadata:   p.metadata,
 		callPipe:   *p.callPipe,
 		streamPipe: *p.streamPipe,
