@@ -9,59 +9,11 @@ import (
 	"github.com/Skoowshot/qrix-runtime/internal/rpc"
 )
 
-// PendingSession holds state for an environment session awaiting call and stream channel attachment.
-type PendingSession struct {
-	ttlTimer *time.Timer
-	metadata Metadata
-
-	callPipe   *rpc.CallServicePipe
-	streamPipe *rpc.StreamServicePipe
-}
-
-// AttachCall binds the incoming and outgoing call frame channels to the pending session.
-func (s *PendingSession) AttachCall(pipe rpc.CallServicePipe) error {
-	if s.callPipe != nil {
-		return ErrPipeAlreadyAttached
-	}
-	s.callPipe = &pipe
-	return nil
-}
-
-// AttachStream binds the incoming and outgoing stream frame channels to the pending session.
-func (s *PendingSession) AttachStream(pipe rpc.StreamServicePipe) error {
-	if s.streamPipe != nil {
-		return ErrPipeAlreadyAttached
-	}
-	s.streamPipe = &pipe
-	return nil
-}
-
-// Close stops the expiration timer and releases resources held by the pending session.
-func (s *PendingSession) Close() error {
-	var errs []error
-	if s.ttlTimer != nil {
-		s.ttlTimer.Stop()
-	}
-	if s.callPipe != nil {
-		if err := s.callPipe.Close(); err != nil {
-			errs = append(errs, err)
-		}
-		s.callPipe = nil
-	}
-	if s.streamPipe != nil {
-		if err := s.streamPipe.Close(); err != nil {
-			errs = append(errs, err)
-		}
-		s.streamPipe = nil
-	}
-	return errors.Join(errs...)
-}
-
 // SessionRegistry tracks pending and active Environment sessions with name and token indexes.
 type SessionRegistry struct {
 	nextID uint64
 
-	pending    map[ID]*PendingSession
+	pending    map[ID]*Pending
 	pendingTTL time.Duration
 	active     map[ID]*Environment
 
@@ -77,7 +29,7 @@ type SessionRegistry struct {
 // NewSessionRegistry creates a SessionRegistry whose pending sessions expire after pendingTTL.
 func NewSessionRegistry(pendingTTL time.Duration) *SessionRegistry {
 	return &SessionRegistry{
-		pending:    make(map[ID]*PendingSession),
+		pending:    make(map[ID]*Pending),
 		pendingTTL: pendingTTL,
 		active:     make(map[ID]*Environment),
 
@@ -106,7 +58,7 @@ func (r *SessionRegistry) PutPending(name Name, token Token, metadata Metadata) 
 
 	r.nextID++
 	id := ID(r.nextID)
-	ps := &PendingSession{
+	ps := &Pending{
 		ttlTimer: time.AfterFunc(r.pendingTTL, func() {
 			r.cleanPending(id)
 		}),
@@ -122,7 +74,7 @@ func (r *SessionRegistry) PutPending(name Name, token Token, metadata Metadata) 
 }
 
 // GetPending returns a pending session by the given ID.
-func (r *SessionRegistry) GetPending(id ID) (*PendingSession, bool) {
+func (r *SessionRegistry) GetPending(id ID) (*Pending, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	if r.closed {
@@ -221,7 +173,7 @@ func (r *SessionRegistry) Close() error {
 	return errors.Join(errs...)
 }
 
-func (r *SessionRegistry) tryCompleteConnection(id ID, p *PendingSession) {
+func (r *SessionRegistry) tryCompleteConnection(id ID, p *Pending) {
 	if p.callPipe == nil || p.streamPipe == nil {
 		return
 	}
