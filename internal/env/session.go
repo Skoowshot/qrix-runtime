@@ -1,8 +1,6 @@
 package env
 
 import (
-	"crypto/rand"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"sync"
@@ -10,16 +8,6 @@ import (
 
 	"github.com/Skoowshot/qrix-runtime/internal/rpc"
 )
-
-// SessionToken authenticates an Environment session.
-type SessionToken string
-
-// GenerateSessionToken returns a cryptographically secure random SessionToken.
-func GenerateSessionToken() SessionToken {
-	var b [32]byte
-	_, _ = rand.Read(b[:])
-	return SessionToken(base64.RawURLEncoding.EncodeToString(b[:]))
-}
 
 // Session represents an active Environment session.
 type Session struct {
@@ -98,9 +86,9 @@ type SessionRegistry struct {
 	active     map[ID]*Session
 
 	nameToID  map[Name]ID
-	tokenToID map[SessionToken]ID
+	tokenToID map[Token]ID
 	idToName  map[ID]Name
-	idToToken map[ID]SessionToken
+	idToToken map[ID]Token
 
 	closed bool
 	mu     sync.RWMutex
@@ -114,15 +102,15 @@ func NewSessionRegistry(pendingTTL time.Duration) *SessionRegistry {
 		active:     make(map[ID]*Session),
 
 		nameToID:  make(map[Name]ID),
-		tokenToID: make(map[SessionToken]ID),
+		tokenToID: make(map[Token]ID),
 		idToName:  make(map[ID]Name),
-		idToToken: make(map[ID]SessionToken),
+		idToToken: make(map[ID]Token),
 	}
 }
 
 // PutPending registers a pending session with the given name, token, and metadata,
 // starting an expiration timer for pendingTTL.
-func (r *SessionRegistry) PutPending(name Name, token SessionToken, metadata Metadata) (ID, error) {
+func (r *SessionRegistry) PutPending(name Name, token Token, metadata Metadata) (ID, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
@@ -165,8 +153,8 @@ func (r *SessionRegistry) GetPending(id ID) (*PendingSession, bool) {
 	return p, ok
 }
 
-// GetByToken returns an ID by the given SessionToken.
-func (r *SessionRegistry) GetByToken(token SessionToken) (ID, bool) {
+// GetByToken returns an ID by the given Token.
+func (r *SessionRegistry) GetByToken(token Token) (ID, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	if r.closed {
@@ -178,7 +166,7 @@ func (r *SessionRegistry) GetByToken(token SessionToken) (ID, bool) {
 }
 
 // AttachCall retrieves pending session by the given token, and attaches the call io channels.
-func (r *SessionRegistry) AttachCall(token SessionToken, pipe rpc.CallServicePipe) error {
+func (r *SessionRegistry) AttachCall(token Token, pipe rpc.CallServicePipe) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
@@ -203,7 +191,7 @@ func (r *SessionRegistry) AttachCall(token SessionToken, pipe rpc.CallServicePip
 }
 
 // AttachStream retrieves pending session by the given token, and attaches the stream io channels.
-func (r *SessionRegistry) AttachStream(token SessionToken, pipe rpc.StreamServicePipe) error {
+func (r *SessionRegistry) AttachStream(token Token, pipe rpc.StreamServicePipe) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {

@@ -15,7 +15,7 @@ func TestEnvironment_Connect(t *testing.T) {
 		name        string
 		setup       func(t *testing.T, svc *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.Name, env.Metadata)
 		expectedErr error
-		verify      func(t *testing.T, wsRepo *workspace.Registry, wsID workspace.ID, token env.SessionToken)
+		verify      func(t *testing.T, wsRepo *workspace.Registry, wsID workspace.ID, token env.Token)
 	}{
 		{
 			name: "connected successfully",
@@ -24,7 +24,7 @@ func TestEnvironment_Connect(t *testing.T) {
 				return context.Background(), wsID, "env-1", env.Metadata("{}")
 			},
 			expectedErr: nil,
-			verify: func(t *testing.T, wsRepo *workspace.Registry, wsID workspace.ID, token env.SessionToken) {
+			verify: func(t *testing.T, wsRepo *workspace.Registry, wsID workspace.ID, token env.Token) {
 				t.Helper()
 				if token == "" {
 					t.Fatal("token is empty, want non-empty")
@@ -102,12 +102,12 @@ func TestEnvironment_Connect(t *testing.T) {
 func TestEnvironment_OpenCall(t *testing.T) {
 	tests := []struct {
 		name        string
-		setup       func(t *testing.T, svc *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.SessionToken)
+		setup       func(t *testing.T, svc *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.Token)
 		expectedErr error
 	}{
 		{
 			name: "attached call pipe successfully",
-			setup: func(t *testing.T, svc *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.SessionToken) {
+			setup: func(t *testing.T, svc *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.Token) {
 				wsID := mustCreateEnvWorkspace(t, wsRepo, "alpha")
 				token, err := svc.Connect(context.Background(), wsID, "env-1", env.Metadata("{}"))
 				if err != nil {
@@ -119,7 +119,7 @@ func TestEnvironment_OpenCall(t *testing.T) {
 		},
 		{
 			name: "invalid token returns error",
-			setup: func(t *testing.T, _ *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.SessionToken) {
+			setup: func(t *testing.T, _ *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.Token) {
 				wsID := mustCreateEnvWorkspace(t, wsRepo, "alpha")
 				return context.Background(), wsID, "invalid-token"
 			},
@@ -127,14 +127,14 @@ func TestEnvironment_OpenCall(t *testing.T) {
 		},
 		{
 			name: "missing workspace returns error",
-			setup: func(_ *testing.T, _ *Environment, _ *workspace.Registry) (context.Context, workspace.ID, env.SessionToken) {
+			setup: func(_ *testing.T, _ *Environment, _ *workspace.Registry) (context.Context, workspace.ID, env.Token) {
 				return context.Background(), 999, "some-token"
 			},
 			expectedErr: workspace.ErrNotFound,
 		},
 		{
 			name: "canceled context returns error",
-			setup: func(t *testing.T, _ *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.SessionToken) {
+			setup: func(t *testing.T, _ *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.Token) {
 				wsID := mustCreateEnvWorkspace(t, wsRepo, "alpha")
 				return canceledContext(), wsID, "some-token"
 			},
@@ -164,12 +164,12 @@ func TestEnvironment_OpenCall(t *testing.T) {
 func TestEnvironment_OpenStream(t *testing.T) {
 	tests := []struct {
 		name        string
-		setup       func(t *testing.T, svc *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.SessionToken)
+		setup       func(t *testing.T, svc *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.Token)
 		expectedErr error
 	}{
 		{
 			name: "attached stream pipe successfully",
-			setup: func(t *testing.T, svc *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.SessionToken) {
+			setup: func(t *testing.T, svc *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.Token) {
 				wsID := mustCreateEnvWorkspace(t, wsRepo, "alpha")
 				token, err := svc.Connect(context.Background(), wsID, "env-1", env.Metadata("{}"))
 				if err != nil {
@@ -181,7 +181,7 @@ func TestEnvironment_OpenStream(t *testing.T) {
 		},
 		{
 			name: "invalid token returns error",
-			setup: func(t *testing.T, _ *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.SessionToken) {
+			setup: func(t *testing.T, _ *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.Token) {
 				wsID := mustCreateEnvWorkspace(t, wsRepo, "alpha")
 				return context.Background(), wsID, "invalid-token"
 			},
@@ -189,14 +189,14 @@ func TestEnvironment_OpenStream(t *testing.T) {
 		},
 		{
 			name: "missing workspace returns error",
-			setup: func(_ *testing.T, _ *Environment, _ *workspace.Registry) (context.Context, workspace.ID, env.SessionToken) {
+			setup: func(_ *testing.T, _ *Environment, _ *workspace.Registry) (context.Context, workspace.ID, env.Token) {
 				return context.Background(), 999, "some-token"
 			},
 			expectedErr: workspace.ErrNotFound,
 		},
 		{
 			name: "canceled context returns error",
-			setup: func(t *testing.T, _ *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.SessionToken) {
+			setup: func(t *testing.T, _ *Environment, wsRepo *workspace.Registry) (context.Context, workspace.ID, env.Token) {
 				wsID := mustCreateEnvWorkspace(t, wsRepo, "alpha")
 				return canceledContext(), wsID, "some-token"
 			},

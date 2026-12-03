@@ -22,7 +22,7 @@ func NewEnvironment(workspaceRepo *workspace.Registry) *Environment {
 }
 
 // Connect registers a pending environment session in the specified workspace and returns its session token.
-func (e *Environment) Connect(ctx context.Context, wsID workspace.ID, name env.Name, metadata env.Metadata) (env.SessionToken, error) {
+func (e *Environment) Connect(ctx context.Context, wsID workspace.ID, name env.Name, metadata env.Metadata) (env.Token, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
@@ -32,7 +32,7 @@ func (e *Environment) Connect(ctx context.Context, wsID workspace.ID, name env.N
 		return "", fmt.Errorf("%w: %d", workspace.ErrNotFound, wsID)
 	}
 
-	token := env.GenerateSessionToken()
+	token := env.GenerateToken()
 	if _, err := ws.Sessions.PutPending(name, token, metadata); err != nil {
 		return "", err
 	}
@@ -41,7 +41,7 @@ func (e *Environment) Connect(ctx context.Context, wsID workspace.ID, name env.N
 }
 
 // OpenCall creates a bidirectional call frame pipe and attaches it to the pending session identified by token.
-func (e *Environment) OpenCall(ctx context.Context, wsID workspace.ID, token env.SessionToken) (rpc.CallHandlerPipe, error) {
+func (e *Environment) OpenCall(ctx context.Context, wsID workspace.ID, token env.Token) (rpc.CallHandlerPipe, error) {
 	if err := ctx.Err(); err != nil {
 		return rpc.CallHandlerPipe{}, err
 	}
@@ -68,7 +68,7 @@ func (e *Environment) OpenCall(ctx context.Context, wsID workspace.ID, token env
 }
 
 // OpenStream creates a bidirectional stream frame pipe and attaches it to the pending session identified by token.
-func (e *Environment) OpenStream(ctx context.Context, wsID workspace.ID, token env.SessionToken) (rpc.StreamHandlerPipe, error) {
+func (e *Environment) OpenStream(ctx context.Context, wsID workspace.ID, token env.Token) (rpc.StreamHandlerPipe, error) {
 	if err := ctx.Err(); err != nil {
 		return rpc.StreamHandlerPipe{}, err
 	}
