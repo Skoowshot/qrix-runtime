@@ -14,6 +14,8 @@ type Pending struct {
 
 	callPipe   *rpc.CallServicePipe
 	streamPipe *rpc.StreamServicePipe
+
+	ready chan *Environment
 }
 
 // Close stops the expiration timer and releases resources held by the pending environment.
@@ -33,6 +35,10 @@ func (p *Pending) Close() error {
 			errs = append(errs, err)
 		}
 		p.streamPipe = nil
+	}
+	if p.ready != nil {
+		close(p.ready)
+		p.ready = nil
 	}
 	return errors.Join(errs...)
 }

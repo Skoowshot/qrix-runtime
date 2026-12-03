@@ -18,19 +18,19 @@ type Metadata = json.RawMessage
 
 // Environment represents a connected process.
 type Environment struct {
-	metadata Metadata
+	Metadata Metadata
 
-	callPipe   rpc.CallServicePipe
-	streamPipe rpc.StreamServicePipe
+	CallPipe   rpc.CallServicePipe
+	StreamPipe rpc.StreamServicePipe
 }
 
 // Close terminates the environment and releases its resources.
 func (e *Environment) Close() error {
 	var errs []error
-	if err := e.callPipe.Close(); err != nil {
+	if err := e.CallPipe.Close(); err != nil {
 		errs = append(errs, err)
 	}
-	if err := e.streamPipe.Close(); err != nil {
+	if err := e.StreamPipe.Close(); err != nil {
 		errs = append(errs, err)
 	}
 	return errors.Join(errs...)

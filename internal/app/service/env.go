@@ -33,9 +33,19 @@ func (e *Environment) Connect(ctx context.Context, wsID workspace.ID, name env.N
 	}
 
 	token := env.GenerateToken()
-	if _, err := ws.Environments.PutPending(name, token, metadata); err != nil {
+	id, ready, err := ws.Environments.PutPending(name, token, metadata)
+	if err != nil {
 		return "", err
 	}
+	//todo move to another method maybe?
+	go func() {
+		e, ok := <-ready
+		if !ok {
+			return
+		}
+		defer ws.Environments.RemoveActive(id)
+		_ = e
+	}()
 
 	return token, nil
 }

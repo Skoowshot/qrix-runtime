@@ -42,27 +42,28 @@ func NewRegistry(pendingTTL time.Duration) *Registry {
 
 // PutPending registers a pending environment with the given name, token, and metadata,
 // starting an expiration timer for pendingTTL.
-func (r *Registry) PutPending(name Name, token Token, metadata Metadata) (ID, error) {
+func (r *Registry) PutPending(name Name, token Token, metadata Metadata) (ID, <-chan *Environment, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
-		return 0, ErrClosed
+		return 0, nil, ErrClosed
 	}
 
 	if _, exists := r.nameToID[name]; exists {
-		return 0, fmt.Errorf("%w: %s", ErrNameAlreadyExists, name)
+		return 0, nil, fmt.Errorf("%w: %s", ErrNameAlreadyExists, name)
 	}
 	if _, exists := r.tokenToID[token]; exists {
-		return 0, ErrTokenAlreadyExists
+		return 0, nil, ErrTokenAlreadyExists
 	}
 
 	r.nextID++
 	id := ID(r.nextID)
 	ps := &Pending{
 		ttlTimer: time.AfterFunc(r.pendingTTL, func() {
-			r.cleanPending(id)
+			r.removePending(id)
 		}),
 		metadata: metadata,
+		ready:    make(chan *Environment, 1),
 	}
 
 	r.pending[id] = ps
@@ -70,7 +71,25 @@ func (r *Registry) PutPending(name Name, token Token, metadata Metadata) (ID, er
 	r.tokenToID[token] = id
 	r.idToName[id] = name
 	r.idToToken[id] = token
-	return id, nil
+	return id, ps.ready, nil
+}
+
+// RemoveActive deletes the active Environment by ID.
+func (r *Registry) RemoveActive(id ID) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return
+	}
+
+	e, ok := r.active[id]
+	if !ok {
+		return
+	}
+
+	_ = e.Close()
+	delete(r.active, id)
+	r.deleteIndexes(id)
 }
 
 // GetPending returns a pending environment by the given ID.
@@ -181,14 +200,14 @@ func (r *Registry) tryCompleteConnection(id ID, p *Pending) {
 	p.ttlTimer.Stop()
 	delete(r.pending, id)
 	env := &Environment{
-		metadata:   p.metadata,
-		callPipe:   *p.callPipe,
-		streamPipe: *p.streamPipe,
+		Metadata:   p.metadata,
+		CallPipe:   *p.callPipe,
+		StreamPipe: *p.streamPipe,
 	}
 	r.active[id] = env
 }
 
-func (r *Registry) cleanPending(id ID) {
+func (r *Registry) removePending(id ID) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
