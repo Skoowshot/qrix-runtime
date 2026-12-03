@@ -205,6 +205,7 @@ func (r *Registry) tryCompleteConnection(id ID, p *Pending) {
 		StreamPipe: *p.streamPipe,
 	}
 	r.active[id] = env
+	p.ready <- env
 }
 
 func (r *Registry) removePending(id ID) {
