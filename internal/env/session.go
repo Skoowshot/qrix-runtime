@@ -22,11 +22,23 @@ func GenerateSessionToken() SessionToken {
 }
 
 // Session represents an active Environment session.
-type Session struct{}
+type Session struct {
+	metadata Metadata
+
+	callPipe   rpc.CallServicePipe
+	streamPipe rpc.StreamServicePipe
+}
 
 // Close terminates the session and releases its resources.
 func (s *Session) Close() error {
-	return nil
+	var errs []error
+	if err := s.callPipe.Close(); err != nil {
+		errs = append(errs, err)
+	}
+	if err := s.streamPipe.Close(); err != nil {
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
 }
 
 // PendingSession holds state for an environment session awaiting call and stream channel attachment.
@@ -39,13 +51,21 @@ type PendingSession struct {
 }
 
 // AttachCall binds the incoming and outgoing call frame channels to the pending session.
-func (s *PendingSession) AttachCall(pipe rpc.CallServicePipe) {
+func (s *PendingSession) AttachCall(pipe rpc.CallServicePipe) error {
+	if s.callPipe != nil {
+		return ErrPipeAlreadyAttached
+	}
 	s.callPipe = &pipe
+	return nil
 }
 
 // AttachStream binds the incoming and outgoing stream frame channels to the pending session.
-func (s *PendingSession) AttachStream(pipe rpc.StreamServicePipe) {
+func (s *PendingSession) AttachStream(pipe rpc.StreamServicePipe) error {
+	if s.streamPipe != nil {
+		return ErrPipeAlreadyAttached
+	}
 	s.streamPipe = &pipe
+	return nil
 }
 
 // Close stops the expiration timer and releases resources held by the pending session.
@@ -120,7 +140,7 @@ func (r *SessionRegistry) PutPending(name Name, token SessionToken, metadata Met
 	id := ID(r.nextID)
 	ps := &PendingSession{
 		ttlTimer: time.AfterFunc(r.pendingTTL, func() {
-			r.RemovePending(id)
+			r.cleanPending(id)
 		}),
 		metadata: metadata,
 	}
@@ -143,24 +163,6 @@ func (r *SessionRegistry) GetPending(id ID) (*PendingSession, bool) {
 
 	p, ok := r.pending[id]
 	return p, ok
-}
-
-// RemovePending closes and removes a pending session and its indexes by ID.
-func (r *SessionRegistry) RemovePending(id ID) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.closed {
-		return
-	}
-
-	p, ok := r.pending[id]
-	if !ok {
-		return
-	}
-
-	_ = p.Close()
-	delete(r.pending, id)
-	r.deleteIndexes(id)
 }
 
 // GetByToken returns an ID by the given SessionToken.
@@ -193,7 +195,10 @@ func (r *SessionRegistry) AttachCall(token SessionToken, pipe rpc.CallServicePip
 		return ErrSessionNotPending
 	}
 
-	sess.AttachCall(pipe) // todo return err if already attached
+	if err := sess.AttachCall(pipe); err != nil {
+		return err
+	}
+	r.tryCompleteConnection(id, sess)
 	return nil
 }
 
@@ -214,7 +219,10 @@ func (r *SessionRegistry) AttachStream(token SessionToken, pipe rpc.StreamServic
 		return ErrSessionNotPending
 	}
 
-	sess.AttachStream(pipe) // todo return err if already attached
+	if err := sess.AttachStream(pipe); err != nil {
+		return err
+	}
+	r.tryCompleteConnection(id, sess)
 	return nil
 }
 
@@ -243,6 +251,38 @@ func (r *SessionRegistry) Close() error {
 	r.idToToken = nil
 	r.closed = true
 	return errors.Join(errs...)
+}
+
+func (r *SessionRegistry) tryCompleteConnection(id ID, p *PendingSession) {
+	if p.callPipe == nil || p.streamPipe == nil {
+		return
+	}
+
+	p.ttlTimer.Stop()
+	delete(r.pending, id)
+	sess := &Session{
+		metadata:   p.metadata,
+		callPipe:   *p.callPipe,
+		streamPipe: *p.streamPipe,
+	}
+	r.active[id] = sess
+}
+
+func (r *SessionRegistry) cleanPending(id ID) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed {
+		return
+	}
+
+	p, ok := r.pending[id]
+	if !ok {
+		return
+	}
+
+	_ = p.Close()
+	delete(r.pending, id)
+	r.deleteIndexes(id)
 }
 
 func (r *SessionRegistry) closePending() error {

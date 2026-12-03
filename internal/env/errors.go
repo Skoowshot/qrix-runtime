@@ -9,4 +9,6 @@ var (
 
 	ErrSessionInvalid    = errors.New("invalid session")
 	ErrSessionNotPending = errors.New("session not pending")
+
+	ErrPipeAlreadyAttached = errors.New("pipe already attached")
 )
