@@ -54,14 +54,12 @@ func (e *Environment) Connect(ctx context.Context, req *envv1.ConnectRequest) (*
 	}
 
 	return &envv1.ConnectResponse{
-		SessionToken: string(token),
+		Token: string(token),
 	}, nil
 }
 
 // OpenCall establishes a bidirectional call frame stream for the workspace and session token in context.
 func (e *Environment) OpenCall(stream grpc.BidiStreamingServer[envv1.OpenCallRequest, envv1.OpenCallResponse]) error {
-	var wg sync.WaitGroup
-
 	wsID, ok := middleware.WorkspaceFromContext(stream.Context())
 	if !ok {
 		return status.Error(codes.InvalidArgument, "missing workspace")
@@ -80,25 +78,31 @@ func (e *Environment) OpenCall(stream grpc.BidiStreamingServer[envv1.OpenCallReq
 		return err
 	}
 
-	defer close(pipe.In)
-	defer wg.Wait()
-
+	var wg sync.WaitGroup
 	wg.Go(func() {
 		defer cancel()
 		sendCallFrames(ctx, pipe, stream)
 	})
 
-	defer cancel()
-	if err := receiveCallFrames(ctx, pipe, stream); err != nil {
-		return err
+	recvErr := make(chan error, 1)
+	go func() {
+		defer close(pipe.In)
+		recvErr <- receiveCallFrames(ctx, pipe, stream)
+	}()
+
+	var retErr error
+	select {
+	case retErr = <-recvErr:
+	case <-ctx.Done():
 	}
-	return nil
+
+	cancel()
+	wg.Wait()
+	return retErr
 }
 
 // OpenStream establishes a bidirectional stream frame channel for the workspace and session token in context.
 func (e *Environment) OpenStream(stream grpc.BidiStreamingServer[envv1.OpenStreamRequest, envv1.OpenStreamResponse]) error {
-	var wg sync.WaitGroup
-
 	wsID, ok := middleware.WorkspaceFromContext(stream.Context())
 	if !ok {
 		return status.Error(codes.InvalidArgument, "missing workspace")
@@ -117,22 +121,30 @@ func (e *Environment) OpenStream(stream grpc.BidiStreamingServer[envv1.OpenStrea
 		return err
 	}
 
-	defer close(pipe.In)
-	defer wg.Wait()
-
+	var wg sync.WaitGroup
 	wg.Go(func() {
 		defer cancel()
 		sendStreamFrames(ctx, pipe, stream)
 	})
 
-	defer cancel()
-	if err := receiveStreamFrames(ctx, pipe, stream); err != nil {
-		return err
+	recvErr := make(chan error, 1)
+	go func() {
+		defer close(pipe.In)
+		recvErr <- receiveStreamFrames(ctx, pipe, stream)
+	}()
+
+	var retErr error
+	select {
+	case retErr = <-recvErr:
+	case <-ctx.Done():
 	}
-	return nil
+
+	cancel()
+	wg.Wait()
+	return retErr
 }
 
-func sendCallFrames(ctx context.Context, pipe rpc.CallPipe, stream grpc.BidiStreamingServer[envv1.OpenCallRequest, envv1.OpenCallResponse]) {
+func sendCallFrames(ctx context.Context, pipe rpc.CallHandlerPipe, stream grpc.BidiStreamingServer[envv1.OpenCallRequest, envv1.OpenCallResponse]) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -155,7 +167,7 @@ func sendCallFrames(ctx context.Context, pipe rpc.CallPipe, stream grpc.BidiStre
 	}
 }
 
-func receiveCallFrames(ctx context.Context, pipe rpc.CallPipe, stream grpc.BidiStreamingServer[envv1.OpenCallRequest, envv1.OpenCallResponse]) error {
+func receiveCallFrames(ctx context.Context, pipe rpc.CallHandlerPipe, stream grpc.BidiStreamingServer[envv1.OpenCallRequest, envv1.OpenCallResponse]) error {
 	for {
 		req, err := stream.Recv()
 		if err != nil {
@@ -180,7 +192,7 @@ func receiveCallFrames(ctx context.Context, pipe rpc.CallPipe, stream grpc.BidiS
 	}
 }
 
-func sendStreamFrames(ctx context.Context, pipe rpc.StreamPipe, stream grpc.BidiStreamingServer[envv1.OpenStreamRequest, envv1.OpenStreamResponse]) {
+func sendStreamFrames(ctx context.Context, pipe rpc.StreamHandlerPipe, stream grpc.BidiStreamingServer[envv1.OpenStreamRequest, envv1.OpenStreamResponse]) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -203,7 +215,7 @@ func sendStreamFrames(ctx context.Context, pipe rpc.StreamPipe, stream grpc.Bidi
 	}
 }
 
-func receiveStreamFrames(ctx context.Context, pipe rpc.StreamPipe, stream grpc.BidiStreamingServer[envv1.OpenStreamRequest, envv1.OpenStreamResponse]) error {
+func receiveStreamFrames(ctx context.Context, pipe rpc.StreamHandlerPipe, stream grpc.BidiStreamingServer[envv1.OpenStreamRequest, envv1.OpenStreamResponse]) error {
 	for {
 		req, err := stream.Recv()
 		if err != nil {

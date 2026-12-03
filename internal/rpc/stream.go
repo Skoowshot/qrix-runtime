@@ -52,7 +52,19 @@ func (f StreamFrame) Error() *Error {
 	return &f.error
 }
 
-type StreamPipe struct {
+type StreamHandlerPipe struct {
 	In  chan<- StreamFrame
 	Out <-chan StreamFrame
+}
+
+type StreamServicePipe struct {
+	In  <-chan StreamFrame
+	Out chan<- StreamFrame
+}
+
+func (s StreamServicePipe) Close() error {
+	if s.Out != nil {
+		close(s.Out)
+	}
+	return nil
 }

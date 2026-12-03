@@ -30,12 +30,12 @@ func StreamSessionToken() grpc.StreamServerInterceptor {
 		if len(vals) == 0 || vals[0] == "" {
 			return handler(srv, ss)
 		}
-		ctx = context.WithValue(ctx, sessTokenKey{}, env.SessionToken(vals[0]))
+		ctx = context.WithValue(ctx, sessTokenKey{}, env.Token(vals[0]))
 		return handler(srv, &wrappedStream{ServerStream: ss, ctx: ctx})
 	}
 }
 
-func SessionTokenFromContext(ctx context.Context) (env.SessionToken, bool) {
-	token, ok := ctx.Value(sessTokenKey{}).(env.SessionToken)
+func SessionTokenFromContext(ctx context.Context) (env.Token, bool) {
+	token, ok := ctx.Value(sessTokenKey{}).(env.Token)
 	return token, ok
 }

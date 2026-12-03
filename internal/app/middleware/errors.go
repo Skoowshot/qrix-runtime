@@ -51,9 +51,10 @@ func mapError(ctx context.Context, method string, err error) error {
 		errors.Is(err, plugin.ErrNameAlreadyExists),
 		errors.Is(err, env.ErrNameAlreadyExists):
 		return status.Error(codes.AlreadyExists, err.Error())
-	case errors.Is(err, env.ErrSessionInvalid):
+	case errors.Is(err, env.ErrEnvironmentInvalid):
 		return status.Error(codes.Unauthenticated, err.Error())
-	case errors.Is(err, env.ErrSessionNotPending):
+	case errors.Is(err, env.ErrEnvironmentNotPending),
+		errors.Is(err, env.ErrPipeAlreadyAttached):
 		return status.Error(codes.FailedPrecondition, err.Error())
 	default:
 		slog.ErrorContext(ctx, "internal server error", "method", method, "err", err)

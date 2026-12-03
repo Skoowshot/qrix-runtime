@@ -7,6 +7,8 @@ var (
 	ErrTokenAlreadyExists = errors.New("token already exists")
 	ErrClosed             = errors.New("closed")
 
-	ErrSessionInvalid    = errors.New("invalid session")
-	ErrSessionNotPending = errors.New("session not pending")
+	ErrEnvironmentInvalid    = errors.New("invalid environment")
+	ErrEnvironmentNotPending = errors.New("environment not pending")
+
+	ErrPipeAlreadyAttached = errors.New("pipe already attached")
 )

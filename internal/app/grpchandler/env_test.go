@@ -109,8 +109,8 @@ func TestEnvironment_Connect(t *testing.T) {
 			if status.Code(err) != tt.expectedCode {
 				t.Errorf("code = %v, want %v (err: %v)", status.Code(err), tt.expectedCode, err)
 			}
-			if tt.expectedCode == codes.OK && resp.GetSessionToken() == "" {
-				t.Errorf("session_token is empty, want non-empty")
+			if tt.expectedCode == codes.OK && resp.GetToken() == "" {
+				t.Errorf("token is empty, want non-empty")
 			}
 		})
 	}
@@ -166,7 +166,7 @@ func TestEnvironment_OpenCall(t *testing.T) {
 				if err != nil {
 					t.Fatalf("failed to connect: %v", err)
 				}
-				return ctxWithWorkspaceAndToken(wsID, resp.GetSessionToken())
+				return ctxWithWorkspaceAndToken(wsID, resp.GetToken())
 			},
 			closeSend: true,
 			expectEOF: true,
@@ -182,7 +182,7 @@ func TestEnvironment_OpenCall(t *testing.T) {
 				if err != nil {
 					t.Fatalf("failed to connect: %v", err)
 				}
-				return ctxWithWorkspaceAndToken(wsID, resp.GetSessionToken())
+				return ctxWithWorkspaceAndToken(wsID, resp.GetToken())
 			},
 			sendReq:      &envv1.OpenCallRequest{Frame: nil},
 			expectedCode: codes.InvalidArgument,
@@ -274,7 +274,7 @@ func TestEnvironment_OpenStream(t *testing.T) {
 				if err != nil {
 					t.Fatalf("failed to connect: %v", err)
 				}
-				return ctxWithWorkspaceAndToken(wsID, resp.GetSessionToken())
+				return ctxWithWorkspaceAndToken(wsID, resp.GetToken())
 			},
 			closeSend: true,
 			expectEOF: true,
@@ -290,7 +290,7 @@ func TestEnvironment_OpenStream(t *testing.T) {
 				if err != nil {
 					t.Fatalf("failed to connect: %v", err)
 				}
-				return ctxWithWorkspaceAndToken(wsID, resp.GetSessionToken())
+				return ctxWithWorkspaceAndToken(wsID, resp.GetToken())
 			},
 			sendReq:      &envv1.OpenStreamRequest{Frame: nil},
 			expectedCode: codes.InvalidArgument,
